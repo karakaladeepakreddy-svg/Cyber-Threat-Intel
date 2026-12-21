@@ -341,6 +341,8 @@ def get_vulnerability(cve_id: str, current_user: User = Depends(auth.get_current
             "severity": str(cvss_severity).upper(),
             "mitigation": mitigation
         }
+    except HTTPException:
+        raise
     except Exception as e:
         log.error(f"Vulnerability lookup error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -383,7 +385,10 @@ def classify_threat(req: ClassifyRequest, current_user: User = Depends(auth.get_
     cls, conf = _classifier.predict(req.text)
     all_probs = _classifier.get_all_probs(req.text)
     
-    severity = "High" if conf > 0.8 and cls in ["Malware", "Phishing"] else "Medium"
+    if cls == "benign":
+        severity = "Low"
+    else:
+        severity = "High" if conf > 0.8 else "Medium"
     
     threat_entry = ThreatLog(user_id=current_user.id, type=cls, severity=severity, source="classification_api")
     db.add(threat_entry)

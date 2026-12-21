@@ -1,13 +1,13 @@
 # --- Core Backend ---
 
-fastapi==0.110.0
+fastapi==0.116.2
 uvicorn==0.29.0
 gunicorn==21.2.0
-python-multipart==0.0.9
+python-multipart==0.0.37
 
 # --- Auth & Security ---
 
-python-jose[cryptography]==3.3.0
+python-jose[cryptography]==3.5.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
 
@@ -35,8 +35,8 @@ scikit-learn==1.4.2
 
 # --- PDF Processing ---
 
-pypdf==4.2.0
-pdfplumber==0.11.0
+pypdf==7.4.2
+pdfplumber==0.11.11
 reportlab==4.1.0
 
 # --- Data & Utils ---
@@ -44,5 +44,5 @@ reportlab==4.1.0
 numpy<2
 pandas==2.2.2
 plotly==5.21.0
-requests==2.31.0
+requests==2.34.2
 python-dotenv==1.0.1
