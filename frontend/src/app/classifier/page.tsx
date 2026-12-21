@@ -303,7 +303,7 @@ export default function ClassifierPage() {
                   className="space-y-10"
                 >
                   {/* Highlight Predicted Result */}
-                  <div className="grid gap-6 md:grid-cols-3">
+                  <div className="grid gap-6">
                     <motion.div
   initial={{opacity:0,y:15}}
   animate={{opacity:1,y:0}}
@@ -312,7 +312,7 @@ export default function ClassifierPage() {
     stiffness:300,
     damping:24
   }}
-  className={`md:col-span-2 relative p-10 bg-card/40 border rounded-2xl overflow-hidden transition-all duration-700 ${getConfidenceGlow(result.confidence)}`}
+  className={`relative p-10 bg-card/40 border rounded-2xl overflow-hidden transition-all duration-700 ${getConfidenceGlow(result.confidence)}`}
 >
                       <div className="absolute top-0 right-0 w-48 h-48 bg-primary/10 rounded-full blur-[80px] -mr-16 -mt-16 pointer-events-none" />
                       <div className="flex flex-col relative z-10">
@@ -334,39 +334,12 @@ export default function ClassifierPage() {
                             </span>
                           </motion.div>
                           <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-widest">
-                            Verified by CTI-LLM v4.2
+                            Naive Bayes text model
                           </span>
                         </div>
                       </div>
                     </motion.div>
 
-                    {/* Analyst Signals Section */}
-                    <motion.div
-  initial={{opacity:0,y:15}}
-  animate={{opacity:1,y:0}}
-  transition={{
-    type:"spring" as const,
-    stiffness:300,
-    damping:24
-  }}
-  className="bg-white/[0.02] border border-border/40 rounded-2xl p-6 flex flex-col"
->
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-4">Analyst Signals</h4>
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(0,255,198,0.6)]" />
-                          <span className="text-[11px] font-bold text-slate-300">Shared C2 infrastructure detected</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <div className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(0,255,198,0.6)]" />
-                          <span className="text-[11px] font-bold text-slate-300">Malware family overlap observed</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <div className="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
-                          <span className="text-[11px] font-bold text-slate-400 italic">No attribution conflict detected</span>
-                        </div>
-                      </div>
-                    </motion.div>
                   </div>
 
                   {/* Probabilities Bar Chart */}

@@ -50,6 +50,19 @@ def test_rag_without_ai_returns_passages(client, auth):
     assert len(client.get("/history", headers=auth).json()["history"]) == 1
 
 
+def test_dashboard_counts_own_activity(client, auth):
+    d = client.get("/dashboard/summary", headers=auth).json()
+    assert (d["threats"], d["high_risk"], d["cves"], d["queries"]) == (1, 1, 0, 1)
+    assert d["recent"][0]["type"] == "Ransomware"
+    assert d["activity"][-1]["count"] == 2
+
+    other = {"username": "other", "email": "other@example.com", "password": "test-pass-2"}
+    client.post("/auth/register", json=other)
+    token = client.post("/auth/login", data={"username": "other", "password": other["password"]}).json()["access_token"]
+    d = client.get("/dashboard/summary", headers={"Authorization": f"Bearer {token}"}).json()
+    assert (d["threats"], d["queries"], d["recent"]) == (0, 0, [])
+
+
 def test_pdf_report(client, auth):
     r = client.post("/report/generate", json={"query": "APT29", "risk_score": 80}, headers=auth)
     assert r.content.startswith(b"%PDF")

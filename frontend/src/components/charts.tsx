@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { motion } from 'framer-motion';
+import type { DashboardSummary } from '@/services/api';
 import {
   BarChart,
   Bar,
@@ -15,23 +16,12 @@ import {
   Cell,
 } from 'recharts';
 
-const threatCategoryData = [
-  { name: 'Phishing', count: 120, color: '#00FFC6' },
-  { name: 'Malware', count: 85, color: '#3B82F6' },
-  { name: 'Ransomware', count: 40, color: '#EF4444' },
-  { name: 'DDoS', count: 25, color: '#F59E0B' },
-  { name: 'Insider', count: 15, color: '#A855F7' },
-];
-
-const riskTrendData = [
-  { time: '00:00', score: 45 },
-  { time: '04:00', score: 55 },
-  { time: '08:00', score: 60 },
-  { time: '12:00', score: 40 },
-  { time: '16:00', score: 75 },
-  { time: '20:00', score: 50 },
-  { time: '24:00', score: 45 },
-];
+const categoryColors: Record<string, string> = {
+  Phishing: '#00FFC6',
+  Malware: '#3B82F6',
+  Ransomware: '#EF4444',
+  Benign: '#94A3B8',
+};
 
 const chartVariants = {
   hidden: { opacity: 0, scale: 0.98 },
@@ -58,7 +48,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-export function DashboardCharts() {
+export function DashboardCharts({ data }: { data: DashboardSummary }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <motion.div variants={chartVariants} initial="hidden" animate="show" transition={{ delay: 0.2 }}>
@@ -66,14 +56,14 @@ export function DashboardCharts() {
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Threat Categories
+              Classified Texts by Category
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full mt-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart 
-                  data={threatCategoryData} 
+                  data={data.categories} 
                   margin={{ top: 20, right: 10, left: -25, bottom: 0 }}
                   barSize={40}
                 >
@@ -85,7 +75,7 @@ export function DashboardCharts() {
                     tickLine={false}
                     dy={10}
                   />
-                  <YAxis 
+                  <YAxis allowDecimals={false} 
                     tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
@@ -101,10 +91,10 @@ export function DashboardCharts() {
                     animationDuration={2000}
                     animationBegin={300}
                   >
-                    {threatCategoryData.map((entry, index) => (
+                    {data.categories.map((entry, index) => (
                       <Cell 
                         key={`cell-${index}`} 
-                        fill={entry.color} 
+                        fill={categoryColors[entry.name]} 
                         className="transition-all duration-300 hover:opacity-80 hover:filter hover:brightness-125"
                       />
                     ))}
@@ -121,13 +111,13 @@ export function DashboardCharts() {
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-              Risk Score Trends (24h)
+              Your Activity (last 7 days)
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full mt-4">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={riskTrendData} margin={{ top: 20, right: 10, left: -25, bottom: 0 }}>
+                <AreaChart data={data.activity} margin={{ top: 20, right: 10, left: -25, bottom: 0 }}>
                   <defs>
                     <linearGradient id="blueGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.45}/>
@@ -140,7 +130,7 @@ export function DashboardCharts() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" vertical={false} />
                   <XAxis 
-                    dataKey="time" 
+                    dataKey="day" 
                     tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
@@ -150,13 +140,13 @@ export function DashboardCharts() {
                     tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
-                    domain={[0, 100]}
+                    allowDecimals={false}
                     dx={-10}
                   />
                   <Tooltip content={<CustomTooltip />} />
                   <Area 
                     type="monotone" 
-                    dataKey="score" 
+                    dataKey="count" 
                     stroke="#3B82F6" 
                     fill="url(#blueGradient)"
                     strokeWidth={4}

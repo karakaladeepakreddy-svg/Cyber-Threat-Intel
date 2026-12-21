@@ -44,7 +44,29 @@ const handleApiError = (error: any, fallbackMessage: string) => {
   }
 };
 
+export interface DashboardSummary {
+  threats: number;
+  high_risk: number;
+  cves: number;
+  queries: number;
+  categories: { name: string; count: number }[];
+  activity: { day: string; count: number }[];
+  recent: { id: number; type: string; severity: string; source: string; timestamp: string }[];
+}
+
 export const ctiApi = {
+  /**
+   * Dashboard: figures from the signed-in user's own activity
+   */
+  getDashboard: async (): Promise<DashboardSummary> => {
+    try {
+      const response = await apiClient.get('/dashboard/summary');
+      return response.data;
+    } catch (error) {
+      return handleApiError(error, 'Failed to load the dashboard.');
+    }
+  },
+
   /**
    * Auth: Login
    */

@@ -5,7 +5,8 @@ import logging
 import requests
 import re
 from typing import List, Optional
-from datetime import timedelta
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -255,8 +256,7 @@ def rag_query_endpoint(req: QueryRequest, current_user: User = Depends(auth.get_
         return {"answer": "⚠️ No documents indexed yet. Please upload files first.", "context": [], "iocs": {}, "metrics": {}}
     
     result = engine.query(req.question)
-    result["confidenceScore"] = 0.85 # Simulated confidence score
-    result["sources"] = [d.metadata.get('source', 'Unknown Source') for d in result["context"]]
+    result["sources"] = sorted({os.path.basename(d.metadata.get("source", "Unknown source")) for d in result["context"]})
     
     # Log query history
     history_entry = QueryHistory(user_id=current_user.id, query=req.question, response=result["answer"])
@@ -307,7 +307,7 @@ def search_cve(query: str = None, current_user: User = Depends(auth.get_current_
         return {"results": [], "error": str(e)}
 
 @app.get("/vuln/{cve_id}")
-def get_vulnerability(cve_id: str, current_user: User = Depends(auth.get_current_user)):
+def get_vulnerability(cve_id: str, current_user: User = Depends(auth.get_current_user), db: Session = Depends(database.get_db)):
     url = f"https://services.nvd.nist.gov/rest/json/cves/2.0?cveId={cve_id}"
     try:
         response = requests.get(url, timeout=10)
@@ -332,6 +332,10 @@ def get_vulnerability(cve_id: str, current_user: User = Depends(auth.get_current
                 cvss_severity = cvss_data.get("baseSeverity") or m_list[0].get("baseSeverity", "N/A")
                 break
                 
+        # Logged so the dashboard can count CVE lookups
+        db.add(ThreatLog(user_id=current_user.id, type=item.get("id", cve_id), severity=str(cvss_severity).title(), source="cve_lookup"))
+        db.commit()
+
         mitigation = "Apply latest vendor patches. Monitor network traffic for anomalous behavior targeting this vulnerability."
         
         return {
@@ -341,6 +345,8 @@ def get_vulnerability(cve_id: str, current_user: User = Depends(auth.get_current
             "severity": str(cvss_severity).upper(),
             "mitigation": mitigation
         }
+    except HTTPException:
+        raise
     except Exception as e:
         log.error(f"Vulnerability lookup error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -383,13 +389,47 @@ def classify_threat(req: ClassifyRequest, current_user: User = Depends(auth.get_
     cls, conf = _classifier.predict(req.text)
     all_probs = _classifier.get_all_probs(req.text)
     
-    severity = "High" if conf > 0.8 and cls in ["Malware", "Phishing"] else "Medium"
+    if cls == "benign":
+        severity = "Low"
+    else:
+        severity = "High" if conf > 0.8 else "Medium"
     
     threat_entry = ThreatLog(user_id=current_user.id, type=cls, severity=severity, source="classification_api")
     db.add(threat_entry)
     db.commit()
     
     return {"category": cls, "confidence": conf, "probabilities": all_probs}
+
+@app.get("/dashboard/summary")
+def dashboard_summary(current_user: User = Depends(auth.get_current_user), db: Session = Depends(database.get_db)):
+    """Dashboard figures, all taken from the signed-in user's own activity."""
+    def utc(ts):
+        # SQLite returns UTC times without a timezone
+        return ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts.astimezone(timezone.utc)
+
+    logs = db.query(ThreatLog).filter(ThreatLog.user_id == current_user.id).order_by(ThreatLog.timestamp.desc(), ThreatLog.id.desc()).all()
+    query_times = [utc(t) for (t,) in db.query(QueryHistory.timestamp).filter(QueryHistory.user_id == current_user.id)]
+    cves = [l for l in logs if l.source == "cve_lookup"]
+    classified = [l for l in logs if l.source == "classification_api"]
+    categories = Counter(l.type for l in classified)
+
+    per_day = Counter(t.date() for t in [utc(l.timestamp) for l in logs] + query_times)
+    today = datetime.now(timezone.utc).date()
+    days = [today - timedelta(days=n) for n in range(6, -1, -1)]
+
+    return {
+        "threats": sum(1 for l in classified if l.type != "benign"),
+        "high_risk": sum(1 for l in logs if l.severity in ("High", "Critical")),
+        "cves": len({l.type for l in cves}),
+        "queries": len(query_times),
+        "categories": [{"name": n.title(), "count": categories[n]} for n in ("phishing", "malware", "ransomware", "benign")],
+        "activity": [{"day": d.strftime("%d %b"), "count": per_day[d]} for d in days],
+        "recent": [
+            {"id": l.id, "type": l.type if l.source == "cve_lookup" else l.type.title(), "severity": l.severity,
+             "source": "CVE lookup" if l.source == "cve_lookup" else "Classifier", "timestamp": utc(l.timestamp).isoformat()}
+            for l in logs[:8]
+        ],
+    }
 
 @app.get("/history")
 def get_history(current_user: User = Depends(auth.get_current_user), db: Session = Depends(database.get_db)):
