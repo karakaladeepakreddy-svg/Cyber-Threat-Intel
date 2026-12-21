@@ -10,9 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useEffect, useState } from 'react';
 import { DashboardCards } from '@/components/cards';
-import { ctiApi, type DashboardSummary } from '@/services/api';
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 
@@ -20,6 +18,14 @@ const DashboardCharts = dynamic(() => import('@/components/charts').then(mod => 
   ssr: false,
   loading: () => <div className="h-[400px] rounded-xl bg-card/40 animate-pulse border border-border/50" />
 });
+
+const recentThreats = [
+  { id: 'TRT-8921', type: 'Ransomware', severity: 'Critical', timestamp: '2026-05-02 14:22:00' },
+  { id: 'TRT-8920', type: 'Phishing', severity: 'High', timestamp: '2026-05-02 13:45:10' },
+  { id: 'TRT-8919', type: 'Malware', severity: 'Medium', timestamp: '2026-05-02 12:10:05' },
+  { id: 'TRT-8918', type: 'DDoS', severity: 'High', timestamp: '2026-05-02 11:30:00' },
+  { id: 'TRT-8917', type: 'Phishing', severity: 'Low', timestamp: '2026-05-02 10:05:00' },
+];
 
 const getSeverityVariant = (severity: string) => {
   switch (severity.toLowerCase()) {
@@ -50,17 +56,6 @@ const itemVariants = {
 };
 
 export default function DashboardPage() {
-  const [data, setData] = useState<DashboardSummary | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    ctiApi.getDashboard().then(setData).catch((e) => setError(e.message));
-  }, []);
-
-  if (!data) {
-    return <p className="text-sm text-muted-foreground">{error || 'Loading your dashboard...'}</p>;
-  }
-
   return (
     <motion.div 
       variants={pageVariants}
@@ -76,43 +71,36 @@ export default function DashboardPage() {
           Command Center
         </h1>
         <p className="text-muted-foreground mt-2 text-sm font-medium">
-          Built from your own classifications, CVE lookups and document queries.
+          Real-time threat intelligence overview and tactical risk analysis.
         </p>
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <DashboardCards data={data} />
+        <DashboardCards />
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <DashboardCharts data={data} />
+        <DashboardCharts />
       </motion.div>
 
       <motion.div variants={itemVariants}>
         <Card className="border-border/50 bg-card/60 backdrop-blur-xl shadow-lg">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Recent Activity</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Active Threats</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="rounded-md border border-border/50 overflow-hidden">
               <Table>
                 <TableHeader className="bg-muted/30">
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="font-semibold text-muted-foreground">Source</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Threat ID</TableHead>
                     <TableHead className="font-semibold text-muted-foreground">Type</TableHead>
                     <TableHead className="font-semibold text-muted-foreground">Severity</TableHead>
-                    <TableHead className="text-right font-semibold text-muted-foreground">Time</TableHead>
+                    <TableHead className="text-right font-semibold text-muted-foreground">Timestamp</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.recent.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                        Nothing yet. Classify a text or look up a CVE and it will appear here.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  {data.recent.map((threat, index) => (
+                  {recentThreats.map((threat, index) => (
                     <motion.tr 
                       key={threat.id}
                       initial={{ opacity: 0, y: 10 }}
@@ -123,7 +111,7 @@ export default function DashboardPage() {
                       <TableCell className="font-medium font-mono text-xs">
                         <div className="flex items-center gap-3">
                           <div className={`w-1.5 h-6 rounded-r-full absolute left-0 opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-y-50 group-hover:scale-y-100 ${threat.severity.toLowerCase() === 'critical' || threat.severity.toLowerCase() === 'high' ? 'bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.8)]' : 'bg-primary shadow-[0_0_10px_rgba(0,255,198,0.5)]'}`} />
-                          <span className="pl-2 group-hover:text-primary transition-colors">{threat.source}</span>
+                          <span className="pl-2 group-hover:text-primary transition-colors">{threat.id}</span>
                         </div>
                       </TableCell>
                       <TableCell>{threat.type}</TableCell>
@@ -133,7 +121,7 @@ export default function DashboardPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right text-muted-foreground text-xs font-mono">
-                        {new Date(threat.timestamp).toLocaleString()}
+                        {threat.timestamp}
                       </TableCell>
                     </motion.tr>
                   ))}

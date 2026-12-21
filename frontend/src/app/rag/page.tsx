@@ -15,6 +15,7 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  confidenceScore?: number;
   sources?: string[];
   isError?: boolean;
 }
@@ -52,6 +53,7 @@ export default function RagInterfacePage() {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         content: response.answer || response.response || 'No response provided.',
+        confidenceScore: response.confidenceScore || response.confidence_score,
         sources: response.sources,
         isError: !!response.error,
       };
@@ -203,9 +205,24 @@ export default function RagInterfacePage() {
                       <p className="text-sm font-medium leading-relaxed">{msg.content}</p>
                     )}
 
-                    {msg.sources && msg.sources.length > 0 && (
-                      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] font-medium text-muted-foreground">
-                        Source: {msg.sources.join(', ')}
+                    {msg.confidenceScore !== undefined && (
+                      <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="h-1 w-20 bg-muted rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-primary" 
+                              style={{ width: `${Math.round(msg.confidenceScore * 100)}%` }} 
+                            />
+                          </div>
+                          <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                            {Math.round(msg.confidenceScore * 100)}% Confidence
+                          </span>
+                        </div>
+                        {msg.sources && msg.sources.length > 0 && (
+                          <span className="text-[10px] font-bold text-primary/70 hover:text-primary cursor-pointer transition-colors">
+                            {msg.sources.length} SOURCES
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
