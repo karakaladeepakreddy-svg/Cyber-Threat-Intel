@@ -1,0 +1,12 @@
+.git
+.vscode
+venv
+assets
+**/.env
+**/*.db
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+frontend/.next
+frontend/out
+backend/static

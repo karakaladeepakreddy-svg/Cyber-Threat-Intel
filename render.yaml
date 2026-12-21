@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: cyber-threat-intel
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/
+    envVars:
+      - key: JWT_SECRET_KEY
+        generateValue: true

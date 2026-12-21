@@ -1,0 +1,27 @@
+# Packages for the Render image. Versions come from requirements.txt (pip -c).
+# Left out: PyTorch, sentence-transformers and langchain-huggingface, which do
+# not fit in 512 MB of memory, and plotly, which only the Streamlit app uses.
+fastapi
+uvicorn
+python-multipart
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt
+SQLAlchemy
+psycopg2-binary
+alembic
+langchain
+langchain-community
+langchain-core
+langchain-text-splitters
+langchain-ollama
+faiss-cpu
+rank_bm25
+scikit-learn
+numpy<2
+pypdf
+pdfplumber
+reportlab
+pandas
+requests
+python-dotenv
